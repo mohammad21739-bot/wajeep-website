@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>تتبع الطلب | وجيب</title>
+  <link rel="icon" href="/assets/wajeep-blue-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="content-card tracking-card">
+      <div class="tracking-brand">
+        <img src="/assets/wajeep-blue-icon.png" alt="Wajeep logo" />
+        <div>
+          <h1>تتبع طلبك</h1>
+          <p>تابع حالة طلبك من وجيب بدون تحميل التطبيق أو تسجيل الدخول.</p>
+        </div>
+      </div>
+
+      <div id="loadingState" class="notice">جاري تحميل تفاصيل التتبع...</div>
+      <div id="errorState" class="notice error-notice" hidden>رابط التتبع غير صالح أو لم نتمكن من العثور على الطلب.</div>
+
+      <section id="trackingContent" hidden>
+        <div class="public-status">
+          <span>حالة الطلب</span>
+          <strong id="orderStatus">قيد المعالجة</strong>
+        </div>
+
+        <div class="tracking-grid">
+          <div class="tracking-item">
+            <span>اسم المتجر</span>
+            <strong id="storeName">غير متوفر</strong>
+          </div>
+          <div class="tracking-item">
+            <span>اسم المنتج</span>
+            <strong id="productName">غير محدد</strong>
+          </div>
+          <div class="tracking-item">
+            <span>حالة الرحلة</span>
+            <strong id="journeyStatus">قيد المعالجة</strong>
+          </div>
+          <div class="tracking-item">
+            <span id="timeLabel">وقت الإنشاء</span>
+            <strong id="timeValue">غير متوفر</strong>
+          </div>
+        </div>
+
+        <div id="driverCard" class="driver-public-card" hidden>
+          <h2>بيانات المندوب</h2>
+          <div class="tracking-grid">
+            <div class="tracking-item">
+              <span>اسم المندوب</span>
+              <strong id="driverName">غير متوفر</strong>
+            </div>
+            <div class="tracking-item">
+              <span>رقم هاتف المندوب</span>
+              <strong id="driverPhone">غير متوفر</strong>
+            </div>
+          </div>
+        </div>
+
+        <p class="tracking-footer">هذه الصفحة مخصصة لتتبع الطلب فقط، ولا تعرض أي بيانات داخلية للتاجر أو المندوب.</p>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://hybnudloyrmwcarobyrg.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh5Ym51ZGxveXJtd2Nhcm9ieXJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzkwMzgyNzQsImV4cCI6MjA5NDYxNDI3NH0.8mrPiU02gX6z-HJZKXh4Ad0LbHP9z5U5DRFARd0yTsQ";
+
+    function getTrackingId() {
+      const params = new URLSearchParams(window.location.search);
+      const queryId = params.get("id") || params.get("tracking_uuid") || params.get("trackingUuid");
+      if (queryId) return queryId.trim();
+
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      const trackIndex = parts.indexOf("track");
+      return trackIndex >= 0 ? (parts[trackIndex + 1] || "").trim() : "";
+    }
+
+    function formatDate(value) {
+      if (!value) return "غير متوفر";
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return "غير متوفر";
+      return new Intl.DateTimeFormat("ar-SY", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(date);
+    }
+
+    function setText(id, value) {
+      document.getElementById(id).textContent = value || "غير متوفر";
+    }
+
+    async function fetchTrackingOrder(trackingId) {
+      const url = `${SUPABASE_URL}/rest/v1/rpc/public_get_tracking_order`;
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ p_tracking_uuid: trackingId }),
+      });
+
+      if (!response.ok) {
+        throw new Error(await response.text());
+      }
+
+      const rows = await response.json();
+      return rows[0] || null;
+    }
+
+    async function renderTrackingPage() {
+      const loadingState = document.getElementById("loadingState");
+      const errorState = document.getElementById("errorState");
+      const trackingContent = document.getElementById("trackingContent");
+      const trackingId = getTrackingId();
+
+      if (!trackingId) {
+        loadingState.hidden = true;
+        errorState.hidden = false;
+        return;
+      }
+
+      try {
+        const order = await fetchTrackingOrder(trackingId);
+        loadingState.hidden = true;
+
+        if (!order) {
+          errorState.hidden = false;
+          return;
+        }
+
+        const completedAt = order.completed_at;
+
+        setText("orderStatus", order.order_status || "قيد المعالجة");
+        setText("storeName", order.store_name || "متجر وجيب");
+        setText("productName", order.product_name || "منتج غير محدد");
+        setText("journeyStatus", order.journey_status || "قيد المعالجة");
+        setText("timeLabel", completedAt ? "وقت الإكمال" : "وقت الإنشاء");
+        setText("timeValue", formatDate(completedAt || order.created_at));
+
+        if (order.driver_name || order.driver_phone) {
+          setText("driverName", order.driver_name || "مندوب وجيب");
+          setText("driverPhone", order.driver_phone || "غير متوفر");
+          document.getElementById("driverCard").hidden = false;
+        }
+
+        trackingContent.hidden = false;
+      } catch (error) {
+        console.error("Tracking fetch failed:", error);
+        loadingState.hidden = true;
+        errorState.hidden = false;
+      }
+    }
+
+    renderTrackingPage();
+  </script>
+</body>
+</html>

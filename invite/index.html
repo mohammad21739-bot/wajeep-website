@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>دعوة مندوب | وجيب</title>
+  <link rel="icon" href="/assets/wajeep-blue-icon.png" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="page">
+    <section class="content-card">
+      <h1>دعوة للانضمام إلى شبكة متجر على وجيب</h1>
+      <p>تمت دعوتك للانضمام إلى شبكة مناديب متجر على تطبيق وجيب لتلقي طلبات التوصيل المباشرة والأولوية.</p>
+      <div class="notice" id="sellerNotice">جاري قراءة بيانات الدعوة...</div>
+      <div class="actions">
+        <a class="button" id="openAppButton" href="#">فتح التطبيق</a>
+        <a class="button secondary-button" href="/download/">تحميل التطبيق</a>
+      </div>
+      <p>إذا لم يفتح التطبيق تلقائياً، تأكد من تثبيت تطبيق وجيب ثم اضغط زر فتح التطبيق.</p>
+    </section>
+  </main>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const seller = params.get("seller") || "";
+    const deepLink = seller ? `wajeepapp://driver/invite?seller=${encodeURIComponent(seller)}` : "wajeepapp://driver/invite";
+    const openAppButton = document.getElementById("openAppButton");
+    const sellerNotice = document.getElementById("sellerNotice");
+
+    openAppButton.href = deepLink;
+    sellerNotice.textContent = seller
+      ? "رابط الدعوة جاهز. افتح التطبيق لقبول الانضمام إلى شبكة المتجر."
+      : "رابط الدعوة لا يحتوي على رمز المتجر. اطلب رابطاً جديداً من التاجر.";
+
+    if (seller) {
+      setTimeout(() => {
+        window.location.href = deepLink;
+      }, 700);
+    }
+  </script>
+</body>
+</html>
