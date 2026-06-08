@@ -2,6 +2,7 @@
 -- The website calls only this RPC and does not need direct table access.
 -- It returns only:
 -- status, store name, product name, journey status, created/completed time,
+-- product price, delivery fee, total amount,
 -- and driver name/phone only after the order is accepted.
 
 drop policy if exists "Public can read orders by tracking uuid" on public.orders;
@@ -40,6 +41,9 @@ returns table (
   order_status text,
   store_name text,
   product_name text,
+  product_price numeric,
+  delivery_fee numeric,
+  total_amount numeric,
   journey_status text,
   created_at timestamptz,
   completed_at timestamptz,
@@ -61,6 +65,9 @@ as $$
     end as order_status,
     coalesce(s.store_name, 'متجر وجيب') as store_name,
     coalesce(o.product_name, 'منتج غير محدد') as product_name,
+    coalesce(o.product_price, 0) as product_price,
+    coalesce(o.delivery_fee, 0) as delivery_fee,
+    coalesce(o.product_price, 0) + coalesce(o.delivery_fee, 0) as total_amount,
     case
       when trim(coalesce(o.status, '')) in ('pending', 'بانتظار عرض') then 'بانتظار قبول مندوب للطلب'
       when trim(coalesce(o.status, '')) in ('active', 'قيد التوصيل') then 'المندوب ينفذ رحلة التوصيل'

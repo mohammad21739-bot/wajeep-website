@@ -355,6 +355,20 @@ a {
   line-height: 1.7;
 }
 
+.money-total {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+}
+
+.money-total span,
+.money-total strong {
+  color: #166534;
+}
+
+.money-total strong {
+  font-size: 18px;
+}
+
 .driver-public-card {
   margin-top: 14px;
   padding-top: 14px;

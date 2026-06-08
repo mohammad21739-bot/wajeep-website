@@ -46,6 +46,24 @@
           </div>
         </div>
 
+        <div class="driver-public-card">
+          <h2>تفاصيل التكلفة</h2>
+          <div class="tracking-grid">
+            <div class="tracking-item">
+              <span>سعر المنتج</span>
+              <strong id="productPrice">0 ل.س</strong>
+            </div>
+            <div class="tracking-item">
+              <span>أجرة التوصيل</span>
+              <strong id="deliveryFee">0 ل.س</strong>
+            </div>
+            <div class="tracking-item money-total">
+              <span>الإجمالي</span>
+              <strong id="totalAmount">0 ل.س</strong>
+            </div>
+          </div>
+        </div>
+
         <div id="driverCard" class="driver-public-card" hidden>
           <h2>بيانات المندوب</h2>
           <div class="tracking-grid">
@@ -90,6 +108,11 @@
         hour: "2-digit",
         minute: "2-digit",
       }).format(date);
+    }
+
+    function formatCurrency(value) {
+      const amount = Number(value || 0);
+      return `${amount.toLocaleString("ar-SY")} ل.س`;
     }
 
     function setText(id, value) {
@@ -142,6 +165,9 @@
         setText("orderStatus", order.order_status || "قيد المعالجة");
         setText("storeName", order.store_name || "متجر وجيب");
         setText("productName", order.product_name || "منتج غير محدد");
+        setText("productPrice", formatCurrency(order.product_price));
+        setText("deliveryFee", formatCurrency(order.delivery_fee));
+        setText("totalAmount", formatCurrency(order.total_amount));
         setText("journeyStatus", order.journey_status || "قيد المعالجة");
         setText("timeLabel", completedAt ? "وقت الإكمال" : "وقت الإنشاء");
         setText("timeValue", formatDate(completedAt || order.created_at));
